@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   rust:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,7 +29,7 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: python3 scripts/check-release.py "$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
   postgres:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -49,12 +49,46 @@ jobs:
       - run: pip install 'psycopg[binary]>=3.2,<4'
       - run: scripts/build-postgres-matrix.sh '${{ matrix.version }}'
       - run: scripts/test-installed.sh '/tmp/pg-dml-guard-matrix/${{ matrix.version }}/install/bin/pg_config'
-      - if: inputs.package
+      - if: ${{ inputs.package && !startsWith(matrix.version, '16.') }}
         run: python3 scripts/package-release.py --pg-config '/tmp/pg-dml-guard-matrix/${{ matrix.version }}/install/bin/pg_config'
-      - if: inputs.package
+      - if: ${{ inputs.package && !startsWith(matrix.version, '16.') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-pg-${{ matrix.version }}
           path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  timescale:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build exact Ubuntu 22.04 / PG16.2 / TimescaleDB 2.14.2 environment
+        run: docker build -f tests/timescale/Dockerfile -t guard-timescale:test .
+      - name: Test actual PG16 release binary with both pg_stat_statements hook orders
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/guard-timescale"
+          docker run --rm --name guard-timescale-test \
+            -e PG_DML_GUARD_BUILD_COMMIT="$SOURCE_COMMIT" \
+            -v "$RUNNER_TEMP/guard-timescale:/output" \
+            guard-timescale:test bash tests/timescale/run.sh /output
+      - name: Preserve TimescaleDB regression and ELF evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compatibility-pg16-timescale-2.14.2
+          path: ${{ runner.temp }}/guard-timescale/
+          if-no-files-found: warn
+          retention-days: 30
+      - if: inputs.package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-pg-16.2
+          path: ${{ runner.temp }}/guard-timescale/pg_dml_guard-*-pg16-linux-x86_64.tar.gz
           if-no-files-found: error
           retention-days: 7

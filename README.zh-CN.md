@@ -12,12 +12,12 @@
 
 ### 方式一：使用 Release 安装包
 
-二进制包在 **Ubuntu 24.04 / Linux x86_64** 上构建，按 PostgreSQL 大版本区分。其他发行版或架构建议从源码构建。包内的 `BUILD.json` 记录构建环境与提交信息。
+二进制包在 **Ubuntu 22.04 / Linux x86_64** 上构建，按 PostgreSQL 大版本区分。其他发行版或架构建议从源码构建。`BUILD.json` 记录构建环境、提交及实际需要的 GLIBC 符号版本（上限检查为 2.35）。PG16 包针对 PG16.2 构建，并在 glibc 2.35 + TimescaleDB 2.14.2 + pg_stat_statements 环境实际加载打包后的 ELF 运行回归。
 
 以 PostgreSQL 16 为例：
 
 ```sh
-release_version=0.1.0
+release_version=0.1.1
 pg_major=16
 package="pg_dml_guard-${release_version}-pg${pg_major}-linux-x86_64"
 base_url="https://github.com/lihongjie0209/pg_dml_guard/releases/download/${release_version}"
@@ -284,6 +284,14 @@ DROP ROLE dml_guard_demo_user;
 
 超级用户属于可信管理员。DDL 删除表、INSERT 行数、序列、大对象 API，以及网络／文件等外部副作用不在行数保护或事务回滚承诺内。行级保护会增加执行与 WAL 开销，应使用自己的负载评估。
 
+## TimescaleDB 兼容性
+
+0.1.1 增加 **TimescaleDB 2.14.2 / PostgreSQL 16.2 / Ubuntu 22.04 / glibc 2.35** 的真实回归。已有、新建 hypertable 和 chunk 均保留保护，覆盖恰好 5 行成功、6 行整条语句回滚、跨 chunk／CTE／触发器累计，以及两种 pg_stat_statements Hook 顺序。TimescaleDB 扩展自有的元数据表不计业务行数，这不是按内部 schema 整体排除 chunk。
+
+TimescaleDB 2.14.2 即使去掉 `ONLY` 也不支持在 hypertable 上 `ALTER TABLE ... ENABLE TRIGGER`。插件通过受限的 PostgreSQL 事务性 catalog／relcache 接口维护自身触发器，并通过对象创建 Hook 保护 Timescale 内部 API 创建的新 chunk，不关闭或跳过 hypertable 保护。
+
+PG16 包的 `BUILD.json` 内含 `verified_compatibility` 和 `elf_requirements`，记录实际加载库的 SHA256、运行时 libc、PG／Timescale 版本和测试数量。CI 确认包内 ELF 与实际加载测试的文件逐字节相同。这些测试不访问 Coal 生产服务。
+
 ## Docker
 
 ```sh
@@ -306,7 +314,13 @@ psql -X -v ON_ERROR_STOP=1 -d app -f guard-rules.sql
 
 第一条在源集群以超级用户执行；第二条在目标集群先创建角色并启用扩展后执行。普通 `pg_dump` 不保存扩展规则表的内容，应单独保留这份规则导出文件。
 
-0.1.0 是首发版本，没有历史升级路径。同版本替换库文件后，需要重启使用它的 PostgreSQL 进程。未来的 SQL 变更需要版本化升级脚本，不应直接覆盖数据库中的 SQL 对象。
+从 0.1.0 升级时，先安装新库和所有 SQL 文件，重启 PostgreSQL，再逐个已安装数据库执行：
+
+```sql
+ALTER EXTENSION pg_dml_guard UPDATE TO '0.1.1';
+```
+
+如果原先 TimescaleDB 上安装失败且事务已回滚，就没有扩展可升级；安装新文件并重启测试服务后使用 `CREATE EXTENSION pg_dml_guard;`。升级会保留已有规则。安装包包含版本化升级脚本，不应手工覆盖数据库 SQL 对象。
 
 卸载前先导出规则，再以超级用户执行：
 

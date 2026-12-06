@@ -5,7 +5,10 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
 
 parser = argparse.ArgumentParser()
 parser.add_argument("tag")

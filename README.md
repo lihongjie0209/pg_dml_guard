@@ -12,12 +12,12 @@ When a limit is exceeded, execution stops with SQLSTATE `54000` and PostgreSQL r
 
 ### Option 1: Release package
 
-Binary packages are built on **Ubuntu 24.04 / Linux x86_64**, separately for each PostgreSQL major version. For other distributions or architectures, build from source. `BUILD.json` in each package records its environment and commit.
+Binary packages are built on **Ubuntu 22.04 / Linux x86_64**, separately for each PostgreSQL major version. For other distributions or architectures, build from source. `BUILD.json` records its environment, commit, and actual required GLIBC symbol versions (checked against a 2.35 ceiling). The PG16 package is built against PG16.2 and regression-tested by actually loading the packaged ELF on glibc 2.35 with TimescaleDB 2.14.2 and pg_stat_statements.
 
 For PostgreSQL 16:
 
 ```sh
-release_version=0.1.0
+release_version=0.1.1
 pg_major=16
 package="pg_dml_guard-${release_version}-pg${pg_major}-linux-x86_64"
 base_url="https://github.com/lihongjie0209/pg_dml_guard/releases/download/${release_version}"
@@ -284,6 +284,14 @@ The extension evaluates a VOLATILE AFTER ROW trigger `WHEN` condition immediatel
 
 Superusers are trusted administrators. DDL table deletion, INSERT row counts, sequences, large-object APIs, and external network/file side effects are outside the row-count and rollback guarantees. Row-level protection adds execution and WAL overhead; evaluate it with your workload.
 
+## TimescaleDB compatibility
+
+Version 0.1.1 adds real regression coverage for TimescaleDB **2.14.2 / PostgreSQL 16.2 / Ubuntu 22.04 / glibc 2.35**. Existing/new hypertables and their chunks remain protected, including 5-row success, 6-row statement rollback, cross-chunk/CTE/trigger totals, and both pg_stat_statements hook orders. TimescaleDB-owned metadata tables are excluded from business-row quotas; this is not a namespace-wide exclusion of chunks.
+
+TimescaleDB 2.14.2 rejects hypertable `ALTER TABLE ... ENABLE TRIGGER`, even without `ONLY`. The extension uses scoped transactional PostgreSQL catalog/relcache updates for its own triggers and an object-creation hook to protect chunks created through TimescaleDB's internal API. It does not turn off or skip hypertable protection.
+
+The PG16 release package embeds `verified_compatibility` and `elf_requirements` in `BUILD.json`. The report records the loaded library's SHA256, actual runtime libc, PostgreSQL/TimescaleDB versions, and test counts. CI verifies that the packaged ELF is byte-for-byte identical to the one loaded and tested. No Coal production service is accessed by these tests.
+
 ## Docker
 
 ```sh
@@ -306,7 +314,13 @@ psql -X -v ON_ERROR_STOP=1 -d app -f guard-rules.sql
 
 The first command runs on the source cluster as a superuser. Run the second on the destination after creating the roles and enabling the extension. Ordinary `pg_dump` does not save the extension's rule-table contents; keep this export separately.
 
-Version 0.1.0 is the initial release with no historical upgrade path. Replacing the loaded library requires restarting the PostgreSQL processes using it. Future SQL changes need versioned extension upgrade scripts; do not overwrite database SQL objects manually.
+To upgrade from 0.1.0, install the new library and all SQL files, restart PostgreSQL, then run in each installed database:
+
+```sql
+ALTER EXTENSION pg_dml_guard UPDATE TO '0.1.1';
+```
+
+If the original TimescaleDB installation failed and rolled back, there is no extension to upgrade: use `CREATE EXTENSION pg_dml_guard;` after installing the new files and restarting the test server. Rules are preserved by the upgrade. Versioned SQL upgrade scripts are included; do not overwrite database SQL objects manually.
 
 To remove protection, first export rules, then as a superuser:
 

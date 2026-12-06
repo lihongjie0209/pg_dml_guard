@@ -26,6 +26,7 @@ make install PG_CONFIG="$pg_config" >/dev/null
 "${runner[@]}" "$bindir/pg_ctl" -D "$work/data" -l "$work/server.log" -o "-p $port -k $work -c listen_addresses='' -c shared_preload_libraries=${PG_GUARD_PRELOAD:-pg_dml_guard,pg_stat_statements}" -w start
 export PG_GUARD_DSN="host=$work port=$port user=postgres dbname=postgres"
 "$python" tests/integration.py
+"$python" tests/upgrade.py
 # Extension removal and unprotected backends must continue to work.
 "$bindir/psql" "$PG_GUARD_DSN" -X -v ON_ERROR_STOP=1 \
  -c 'CREATE TABLE uninstall_sentinel(v int); INSERT INTO uninstall_sentinel VALUES(42)' \

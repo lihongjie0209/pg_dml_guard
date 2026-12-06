@@ -3,12 +3,17 @@
 #include "postgres.h"
 #include "fmgr.h"
 #include "access/htup_details.h"
+#include "access/genam.h"
+#include "utils/fmgroids.h"
 #include "access/table.h"
 #include "access/tableam.h"
 #include "utils/snapmgr.h"
 #include "commands/extension.h"
 #include "access/xact.h"
 #include "catalog/dependency.h"
+#include "catalog/indexing.h"
+#include "catalog/objectaccess.h"
+#include "utils/inval.h"
 #include "catalog/namespace.h"
 #include "catalog/pg_authid.h"
 #include "catalog/pg_auth_members.h"
@@ -64,6 +69,7 @@ static Budget *active_budget;
 static Budget *procedure_budget;
 static Budget *commit_budget;
 static planner_hook_type prev_planner;
+static object_access_hook_type prev_object_access;
 static bool internal;
 static bool preloaded;
 static ExecutorStart_hook_type prev_start;
@@ -451,11 +457,90 @@ static PlannedStmt *guard_planner(Query *q, PLANNER_SQL int options, ParamListIn
     if (prev_planner) return prev_planner(q, PLANNER_PASS options, params PLANNER_EXPLAIN_PASS);
     return standard_planner(q, PLANNER_PASS options, params PLANNER_EXPLAIN_PASS);
 }
+/* TimescaleDB rejects ALTER TABLE [ONLY] ... ENABLE TRIGGER on hypertables.
+ * Change only our own triggers via the same transactional catalog update and
+ * relcache invalidation used by PostgreSQL's EnableDisableTrigger. No arbitrary
+ * trigger or catalog access is exposed to SQL callers. */
+static bool is_guard_trigger(Form_pg_trigger trigger) {
+    Oid ns = get_namespace_oid("dml_guard", true);
+    char *function;
+    bool own;
+    if (!OidIsValid(ns) || get_func_namespace(trigger->tgfoid) != ns) return false;
+    if (strcmp(NameStr(trigger->tgname), "pg_dml_guard_mark") != 0 &&
+        strcmp(NameStr(trigger->tgname), "pg_dml_guard_update") != 0 &&
+        strcmp(NameStr(trigger->tgname), "pg_dml_guard_delete") != 0 &&
+        strcmp(NameStr(trigger->tgname), "pg_dml_guard_insert") != 0) return false;
+    function = get_func_name(trigger->tgfoid);
+    own = function && (strcmp(function, "mark_update") == 0 || strcmp(function, "noop") == 0);
+    if (function) pfree(function);
+    return own;
+}
+static HeapTuple guard_trigger_tuple(Oid oid) {
+    Relation catalog = table_open(TriggerRelationId, AccessShareLock);
+    ScanKeyData key;
+    SysScanDesc scan;
+    HeapTuple found;
+    HeapTuple copy = NULL;
+    ScanKeyInit(&key, Anum_pg_trigger_oid, BTEqualStrategyNumber, F_OIDEQ, ObjectIdGetDatum(oid));
+    scan = systable_beginscan(catalog, TriggerOidIndexId, true, NULL, 1, &key);
+    found = systable_getnext(scan);
+    if (HeapTupleIsValid(found)) copy = heap_copytuple(found);
+    systable_endscan(scan);
+    table_close(catalog, AccessShareLock);
+    return copy;
+}
+static void set_guard_always(Oid oid) {
+    HeapTuple tuple = guard_trigger_tuple(oid);
+    Form_pg_trigger trigger;
+    Relation rel;
+    Relation catalog;
+    if (!HeapTupleIsValid(tuple)) elog(ERROR, "pg_dml_guard: trigger %u disappeared", oid);
+    trigger = (Form_pg_trigger)GETSTRUCT(tuple);
+    if (!is_guard_trigger(trigger))
+        ereport(ERROR, (errcode(ERRCODE_INSUFFICIENT_PRIVILEGE), errmsg("pg_dml_guard: not a protection trigger")));
+    if (trigger->tgenabled != TRIGGER_FIRES_ALWAYS) {
+        rel = table_open(trigger->tgrelid, ShareRowExclusiveLock);
+        catalog = table_open(TriggerRelationId, RowExclusiveLock);
+        trigger->tgenabled = TRIGGER_FIRES_ALWAYS;
+        CatalogTupleUpdate(catalog, &tuple->t_self, tuple);
+        CacheInvalidateRelcache(rel);
+        InvokeObjectPostAlterHook(TriggerRelationId, oid, 0);
+        table_close(catalog, RowExclusiveLock);
+        table_close(rel, NoLock);
+        CommandCounterIncrement();
+    }
+    heap_freetuple(tuple);
+}
+static void guard_object_access(ObjectAccessType access, Oid classid, Oid objectid, int subid, void *arg) {
+    HeapTuple tuple;
+    bool own;
+    if (prev_object_access) prev_object_access(access, classid, objectid, subid, arg);
+    if (access != OAT_POST_CREATE || classid != TriggerRelationId || !OidIsValid(rules_oid())) return;
+    /* Timescale creates chunk triggers through CreateTrigger directly, without
+     * ddl_command_end. Make the newly inserted row visible before inspecting it. */
+    CommandCounterIncrement();
+    tuple = guard_trigger_tuple(objectid);
+    if (!HeapTupleIsValid(tuple)) return;
+    own = is_guard_trigger((Form_pg_trigger)GETSTRUCT(tuple));
+    heap_freetuple(tuple);
+    if (own) set_guard_always(objectid);
+}
+PG_FUNCTION_INFO_V1(guard_ensure_always);
+Datum guard_ensure_always(PG_FUNCTION_ARGS) {
+    Oid relation = PG_GETARG_OID(0);
+    char *name = text_to_cstring(PG_GETARG_TEXT_PP(1));
+    if (!superuser())
+        ereport(ERROR, (errcode(ERRCODE_INSUFFICIENT_PRIVILEGE), errmsg("pg_dml_guard: only superusers may repair protection triggers")));
+    set_guard_always(get_trigger_oid(relation, name, false));
+    pfree(name);
+    PG_RETURN_VOID();
+}
 void _PG_init(void) {
     if (!process_shared_preload_libraries_in_progress)
         ereport(ERROR, (errmsg("pg_dml_guard must be loaded via shared_preload_libraries"),
                         errhint("Add pg_dml_guard to shared_preload_libraries and restart PostgreSQL.")));
     preloaded = true;
+    prev_object_access = object_access_hook; object_access_hook = guard_object_access;
     RegisterXactCallback(guard_xact, NULL);
     prev_planner = planner_hook; planner_hook = guard_planner;
     prev_start = ExecutorStart_hook; ExecutorStart_hook = guard_start;
