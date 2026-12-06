@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix="pg-dml-guard-package-") as temp:
     shutil.copy2(root / "pg_dml_guard.control", stage / "share/extension")
     for script in sorted((root / "sql").glob("pg_dml_guard--*.sql")):
         shutil.copy2(script, stage / "share/extension")
-    for filename in ("README.md", "LICENSE"):
+    for filename in ("README.md", "README.zh-CN.md", "LICENSE"):
         shutil.copy2(root / filename, stage)
     shutil.copy2(root / "scripts/install-release.sh", stage / "install.sh")
     (stage / "PG_MAJOR").write_text(f"{major}\n")
