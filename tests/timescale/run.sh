@@ -20,7 +20,7 @@ for order in timescaledb,pg_dml_guard,pg_stat_statements timescaledb,pg_stat_sta
  runuser -u postgres -- initdb -D "$work/data" -U postgres -A trust --no-locale --encoding=UTF8 > "$output/init-$index.log"
  runuser -u postgres -- pg_ctl -D "$work/data" -l "$work/server.log" -o "-p 5643 -k $work -c listen_addresses='' -c shared_preload_libraries=$order" -w start >/dev/null
  export PG_GUARD_DSN="host=$work port=5643 user=postgres dbname=postgres"
- python3 tests/timescale/integration.py > "$output/timescale-$index.log" 2>&1 || { cat "$output/timescale-$index.log"; cp "$work/server.log" "$output/server-$index.log"; exit 1; }
+ python3 tests/timescale/integration.py > "$output/timescale-$index.log" 2>&1 || { cat "$output/timescale-$index.log"; install -m 644 "$work/server.log" "$output/server-$index.log"; exit 1; }
  python3 tests/integration.py > "$output/native-$index.log" 2>&1 || { cat "$output/native-$index.log"; exit 1; }
  python3 tests/upgrade.py > "$output/upgrade-$index.log" 2>&1
  python3 - "$output/runtime-$index.json" <<'PY'
@@ -43,7 +43,7 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(data,indent=2)+'\n')
 PY
  # Exercise uninstall on a database that contains real hypertables and chunks.
  psql "$PG_GUARD_DSN" -X -v ON_ERROR_STOP=1 -c 'DROP EXTENSION pg_dml_guard CASCADE' -c "DO \$\$ BEGIN IF NOT EXISTS(SELECT FROM timescaledb_information.hypertables WHERE hypertable_schema='ts_existing' AND hypertable_name='metrics') OR EXISTS(SELECT FROM pg_trigger WHERE tgname LIKE 'pg_dml_guard_%') THEN RAISE EXCEPTION 'Timescale uninstall validation failed'; END IF; END \$\$" > "$output/uninstall-$index.log" 2>&1
- cp "$work/server.log" "$output/server-$index.log"
+ install -m 644 "$work/server.log" "$output/server-$index.log"
  cleanup
  rm -rf "$work"
  work=''
