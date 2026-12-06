@@ -1,0 +1,60 @@
+name: build-and-test
+on:
+  push:
+    branches: ['v0.1.x']
+  pull_request:
+    branches: ['v0.1.x']
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      package:
+        description: Build release packages after the tests pass
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: python3 scripts/check-release.py "$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['12.22', '13.23', '14.25', '15.20', '16.16', '17.12', '18.7', '19.0']
+    env:
+      PG_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y build-essential bison flex zlib1g-dev
+      - run: pip install 'psycopg[binary]>=3.2,<4'
+      - run: scripts/build-postgres-matrix.sh '${{ matrix.version }}'
+      - run: scripts/test-installed.sh '/tmp/pg-dml-guard-matrix/${{ matrix.version }}/install/bin/pg_config'
+      - if: inputs.package
+        run: python3 scripts/package-release.py --pg-config '/tmp/pg-dml-guard-matrix/${{ matrix.version }}/install/bin/pg_config'
+      - if: inputs.package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-pg-${{ matrix.version }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7

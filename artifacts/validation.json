@@ -1,0 +1,67 @@
+{
+  "verified_utc": "2026-12-06T04:04:56.673216+00:00",
+  "versions": [
+    {
+      "postgres": "12.22",
+      "passed": 49,
+      "skipped": 2,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "13.23",
+      "passed": 49,
+      "skipped": 2,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "14.25",
+      "passed": 49,
+      "skipped": 2,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "15.20",
+      "passed": 51,
+      "skipped": 0,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "16.16",
+      "passed": 51,
+      "skipped": 0,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "17.12",
+      "passed": 51,
+      "skipped": 0,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "18.7",
+      "passed": 51,
+      "skipped": 0,
+      "uninstall_and_no_preload_checks": "passed"
+    },
+    {
+      "postgres": "19.0",
+      "passed": 51,
+      "skipped": 0,
+      "uninstall_and_no_preload_checks": "passed"
+    }
+  ],
+  "rust_tests": 8,
+  "docker_tests": 51,
+  "reverse_hook_order_tests": 51,
+  "source_sha256": {
+    "src/bridge.c": "0760072e9c3c2563d812b55ba340179b456ef0d14ac0e16090b6850253d0abcc",
+    "src/lib.rs": "7fc3882dbd55eac4e81fd226123dd3669b188ddeef89561c2238573f4b23794a",
+    "Cargo.toml": "9b28a212da587db38ecd4a010194f12fd101d0201c9899e5ed798249946e50d9",
+    "Cargo.lock": "bfff33254d4039195640c07b3cd1eced9dbd1bf211ee9b3d16bcc36f91e0671b",
+    "Makefile": "2d6f77313478851ceff9ed2079e97dc1357a640a410036e2967c7a25ffec81de",
+    "pg_dml_guard.control": "5b023307ae04e6c321fbf5339e058ee59d1d392ccb788becfacd2f33031e0f65",
+    "sql/pg_dml_guard--0.1.0.sql": "8f026ae6170f3fc15ec13919bd07cffde7babed9dabb0c644d4aca5a52f9f97c",
+    "tests/integration.py": "7d6df5c154d3ba0a287dc13cd2f4a5bfca614912f538cd3d313180476b0cf7fa",
+    "Dockerfile": "83a097474c6177b66f284ea13d23c94293f12233d60d644df5b98c7047692591"
+  }
+}

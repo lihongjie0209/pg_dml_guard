@@ -1,0 +1,90 @@
+{
+  "timestamp_utc": "2026-12-06T03:57:32.665320+00:00",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "load_average_at_start": [
+    3.38037109375,
+    6.27587890625,
+    5.78173828125
+  ],
+  "server": "PostgreSQL 16.16 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "rows": 20000,
+  "repeats": 12,
+  "cases": {
+    "no_extension": {
+      "median_ms": 44.736,
+      "statements_per_second": 22.35,
+      "wal_bytes": 35113160,
+      "samples_ms": [
+        32.865,
+        35.985,
+        98.579,
+        42.062,
+        47.41,
+        48.395,
+        41.542,
+        136.551,
+        41.958,
+        47.604,
+        63.386,
+        29.832
+      ]
+    },
+    "no_matching_rule": {
+      "median_ms": 58.898,
+      "statements_per_second": 16.98,
+      "wal_bytes": 48592616,
+      "samples_ms": [
+        66.005,
+        69.014,
+        56.385,
+        299.149,
+        56.266,
+        66.872,
+        50.584,
+        58.328,
+        171.909,
+        43.529,
+        56.028,
+        59.468
+      ]
+    },
+    "allowed": {
+      "median_ms": 59.641,
+      "statements_per_second": 16.77,
+      "wal_bytes": 48592632,
+      "samples_ms": [
+        49.795,
+        92.122,
+        59.115,
+        237.866,
+        55.431,
+        58.892,
+        54.414,
+        229.315,
+        60.166,
+        55.377,
+        70.9,
+        162.182
+      ]
+    },
+    "rejected_at_101": {
+      "median_ms": 0.838,
+      "statements_per_second": 1193.59,
+      "wal_bytes": 243576,
+      "samples_ms": [
+        3.614,
+        1.438,
+        0.634,
+        0.842,
+        1.018,
+        0.843,
+        0.501,
+        0.872,
+        0.53,
+        0.451,
+        0.833,
+        0.586
+      ]
+    }
+  }
+}

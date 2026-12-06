@@ -1,0 +1,77 @@
+gcc -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wformat-security -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -O2 -fPIC -I. -I./ -I/tmp/pg-dml-guard-matrix/13.23/install/include/postgresql/server -I/tmp/pg-dml-guard-matrix/13.23/install/include/postgresql/internal -D_GNU_SOURCE    -c -o src/bridge.o src/bridge.c
+gcc -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wformat-security -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -O2 -fPIC -shared -o pg_dml_guard.so src/bridge.o -L/tmp/pg-dml-guard-matrix/13.23/install/lib    -Wl,--as-needed -Wl,-rpath,'/tmp/pg-dml-guard-matrix/13.23/install/lib',--enable-new-dtags  /root/code/pg_dml_guard/target/release/libpg_dml_guard_core.a -ldl -lpthread -lm
+waiting for server to start.... done
+server started
+test_admin_only_configuration (__main__.GuardTest.test_admin_only_configuration) ... ok
+test_attached_existing_partition (__main__.GuardTest.test_attached_existing_partition) ... ok
+test_before_skip_not_counted (__main__.GuardTest.test_before_skip_not_counted) ... ok
+test_cascade (__main__.GuardTest.test_cascade) ... ok
+test_caught_error_still_rejects_outer_statement (__main__.GuardTest.test_caught_error_still_rejects_outer_statement) ... ok
+test_copy_insert_is_not_limited (__main__.GuardTest.test_copy_insert_is_not_limited) ... ok
+test_cte_totals (__main__.GuardTest.test_cte_totals) ... ok
+test_deferred_trigger_enforced_at_commit (__main__.GuardTest.test_deferred_trigger_enforced_at_commit) ... ok
+test_delete_rollback (__main__.GuardTest.test_delete_rollback) ... ok
+test_do_cannot_swallow_excess (__main__.GuardTest.test_do_cannot_swallow_excess) ... ok
+test_do_independent_statements (__main__.GuardTest.test_do_independent_statements) ... ok
+test_drop_owned_keeps_rule_dependency (__main__.GuardTest.test_drop_owned_keeps_rule_dependency) ... ok
+test_equal_value_updates_count (__main__.GuardTest.test_equal_value_updates_count) ... ok
+test_exact_limit_and_zero_rows (__main__.GuardTest.test_exact_limit_and_zero_rows) ... ok
+test_excess_rolls_back (__main__.GuardTest.test_excess_rolls_back) ... ok
+test_existing_table_is_automatically_protected (__main__.GuardTest.test_existing_table_is_automatically_protected) ... ok
+test_explain_only (__main__.GuardTest.test_explain_only) ... ok
+test_export_rules_uses_role_names (__main__.GuardTest.test_export_rules_uses_role_names) ... ok
+test_foreign_table_rejected_before_fdw (__main__.GuardTest.test_foreign_table_rejected_before_fdw) ... ok
+test_indirect_noinherit_membership (__main__.GuardTest.test_indirect_noinherit_membership) ... ok
+test_inheritance (__main__.GuardTest.test_inheritance) ... ok
+test_membership_takes_minimum_per_operation (__main__.GuardTest.test_membership_takes_minimum_per_operation) ... ok
+test_merge (__main__.GuardTest.test_merge) ... skipped 'MERGE requires PG15'
+test_merge_skipped_update_does_not_hide_delete (__main__.GuardTest.test_merge_skipped_update_does_not_hide_delete) ... skipped 'MERGE requires PG15'
+test_no_matching_rule (__main__.GuardTest.test_no_matching_rule) ... ok
+test_partition_movement_does_not_consume_delete_budget (__main__.GuardTest.test_partition_movement_does_not_consume_delete_budget) ... ok
+test_partition_update_and_movement (__main__.GuardTest.test_partition_update_and_movement) ... ok
+test_pg_stat_statements_hook_chain (__main__.GuardTest.test_pg_stat_statements_hook_chain) ... ok
+test_prepared_reuse (__main__.GuardTest.test_prepared_reuse) ... ok
+test_probe_confirms_early_interruption (__main__.GuardTest.test_probe_confirms_early_interruption) ... ok
+test_procedure_internal_commit_forbidden (__main__.GuardTest.test_procedure_internal_commit_forbidden) ... ok
+test_quoted_role_names (__main__.GuardTest.test_quoted_role_names) ... ok
+test_replica_role (__main__.GuardTest.test_replica_role) ... ok
+test_role_dependency_and_rename (__main__.GuardTest.test_role_dependency_and_rename) ... ok
+test_rule_changes_seen_by_existing_connection (__main__.GuardTest.test_rule_changes_seen_by_existing_connection) ... ok
+test_rule_validation (__main__.GuardTest.test_rule_validation) ... ok
+test_savepoint_recovery (__main__.GuardTest.test_savepoint_recovery) ... ok
+test_security_definer (__main__.GuardTest.test_security_definer) ... ok
+test_select_modifying_cte (__main__.GuardTest.test_select_modifying_cte) ... ok
+test_separate_function_calls_share_outer_budget (__main__.GuardTest.test_separate_function_calls_share_outer_budget) ... ok
+test_set_role_cannot_relax_login (__main__.GuardTest.test_set_role_cannot_relax_login) ... ok
+test_temporary_table (__main__.GuardTest.test_temporary_table) ... ok
+test_trigger_nested_totals (__main__.GuardTest.test_trigger_nested_totals) ... ok
+test_trigger_protection (__main__.GuardTest.test_trigger_protection) ... ok
+test_truncate (__main__.GuardTest.test_truncate) ... ok
+test_unprotected_database (__main__.GuardTest.test_unprotected_database) ... ok
+test_update_delete_have_independent_budgets (__main__.GuardTest.test_update_delete_have_independent_budgets) ... ok
+test_update_returning (__main__.GuardTest.test_update_returning) ... ok
+test_upsert (__main__.GuardTest.test_upsert) ... ok
+test_view_uses_underlying_rows (__main__.GuardTest.test_view_uses_underlying_rows) ... ok
+test_zero_and_unlimited (__main__.GuardTest.test_zero_and_unlimited) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 3.695s
+
+OK (skipped=2)
+INSERT 0 1
+NOTICE:  drop cascades to 12 other objects
+DETAIL:  drop cascades to trigger pg_dml_guard_mark on table guard_preexisting
+drop cascades to trigger pg_dml_guard_mark on table guard_test.t
+drop cascades to trigger pg_dml_guard_mark on table uninstall_sentinel
+drop cascades to trigger pg_dml_guard_update on table guard_preexisting
+drop cascades to trigger pg_dml_guard_delete on table guard_preexisting
+drop cascades to trigger pg_dml_guard_insert on table guard_preexisting
+drop cascades to trigger pg_dml_guard_update on table guard_test.t
+drop cascades to trigger pg_dml_guard_delete on table guard_test.t
+drop cascades to trigger pg_dml_guard_insert on table guard_test.t
+drop cascades to trigger pg_dml_guard_update on table uninstall_sentinel
+drop cascades to trigger pg_dml_guard_delete on table uninstall_sentinel
+drop cascades to trigger pg_dml_guard_insert on table uninstall_sentinel
+DROP EXTENSION
+DO
+PostgreSQL 13 integration suite passed (including no-preload rejection)

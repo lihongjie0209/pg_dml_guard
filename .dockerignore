@@ -1,0 +1,6 @@
+.git
+target
+artifacts
+*.so
+src/*.o
+src/*.bc

@@ -1,0 +1,5 @@
+comment = 'Per-statement UPDATE and DELETE row budgets'
+default_version = '0.1.0'
+module_pathname = '$libdir/pg_dml_guard'
+relocatable = false
+superuser = true
